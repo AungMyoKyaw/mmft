@@ -1,30 +1,68 @@
+/**
+ * Myanmar Font Tools - Background Script
+ *
+ * Handles context menu creation and Myanmar keyboard toggle functionality.
+ * This script runs as a background script in the Chrome extension.
+ *
+ * @fileoverview Context menu management for Myanmar keyboard input
+ */
+
+/**
+ * Toggles Myanmar keyboard on/off for text input fields.
+ * @param {Object} info - Context menu item info
+ * @param {Object} tab - Current tab information
+ */
 function useMM(info, tab) {
-	//chrome.tabs.sendMessage(tab.id, { what: "getClickedElement" }, function(response) { alert(response.value);} );
-	if(info.checked){
-		chrome.tabs.executeScript(null, {code: '$("textarea, input:text, search").mmkb().addClass("__mm");'})
-	}else{
-		chrome.tabs.executeScript(null, {code: '$("textarea, input:text, search").unbindMmkb().removeClass("__mm");'})
-	}
+    if (info.checked) {
+        chrome.tabs.executeScript(tab.id, {
+            code: '$("textarea, input:text, search").mmkb().addClass("__mm");'
+        });
+    } else {
+        chrome.tabs.executeScript(tab.id, {
+            code: '$("textarea, input:text, search").unbindMmkb().removeClass("__mm");'
+        });
+    }
 }
 
-function createContextMenu(){
-	try{
-		var rmm = chrome.contextMenus.create({"id": "rmm", "title": "Use Myanmar keyboard", "type": "checkbox", "contexts": ["editable"], "checked": false, "onclick": useMM});
-		//var rdf = chrome.contextMenus.create({"id": "rdf", "title": "Use default keyboard", "type": "radio", "contexts": ["editable"], "checked": false, "onclick": genericOnClick});
-	}catch(ex){
-		console.log(ex);
-	}
+/**
+ * Creates the context menu item for Myanmar keyboard toggle.
+ * Uses chrome.contextMenus API to add a checkbox item to the context menu.
+ */
+function createContextMenu() {
+    try {
+        chrome.contextMenus.create({
+            id: 'rmm',
+            title: 'Use Myanmar keyboard',
+            type: 'checkbox',
+            contexts: ['editable'],
+            checked: false,
+            onclick: useMM
+        });
+    } catch (ex) {
+        console.error('Myanmar Font Tools: Failed to create context menu', ex);
+    }
 }
 
-function getElement(){
-	chrome.tabs.query({active: true, currentWindow: true}, function(tabs) {
-		chrome.tabs.sendMessage(tabs[0].id, {what: "getClickedElement"}, function(response) {
-		});
-	});
+/**
+ * Gets the clicked element from the active tab.
+ * Used for communication between background and content scripts.
+ * @deprecated Currently unused but kept for future extensibility
+ */
+function getElement() {
+    chrome.tabs.query({ active: true, currentWindow: true }, function(tabs) {
+        if (tabs && tabs[0]) {
+            chrome.tabs.sendMessage(tabs[0].id, { what: 'getClickedElement' }, function(response) {
+                // Response callback - currently unused
+            });
+        }
+    });
 }
 
-
-(function(){
-	createContextMenu();
+/**
+ * Initialize the extension on load.
+ */
+(function init() {
+    'use strict';
+    createContextMenu();
 })();
 
